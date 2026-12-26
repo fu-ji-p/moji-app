@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>もじであそぼう</title>
+<meta name="description" content="ひらがな・カタカナ・ABC・ローマ字を、紙に書いて練習する幼児向けのアプリ">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; media-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="もじ">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#1b6b4a">
+<link rel="preload" href="fonts/klee-one-subset.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+<script src="version.js"></script>
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<noscript>このアプリを使うには、JavaScript をオンにしてください。</noscript>
+
+<!-- ホーム -->
+<main id="home" class="screen" hidden>
+  <h1 class="app-title">もじであそぼう</h1>
+
+  <div id="update-banner" class="banner" role="status" hidden>
+    <span>新しいバージョンがあります</span>
+    <button type="button" class="btn small primary" data-act="apply-update">更新する</button>
+  </div>
+
+  <form id="settings">
+    <fieldset>
+      <legend>なにを する?</legend>
+      <div class="choices two">
+        <label><input type="radio" name="set" value="hiragana"><span>ひらがな</span></label>
+        <label><input type="radio" name="set" value="katakana"><span>カタカナ</span></label>
+        <label><input type="radio" name="set" value="abc"><span>ABC</span></label>
+        <label><input type="radio" name="set" value="romaji"><span>ローマじ</span></label>
+      </div>
+      <div id="step-area" class="choices two sub">
+        <label><input type="radio" name="step" value="1"><span id="step-1"></span></label>
+        <label><input type="radio" name="step" value="2"><span id="step-2"></span></label>
+        <label><input type="radio" name="step" value="3"><span id="step-3"></span></label>
+        <label><input type="radio" name="step" value="all"><span>ぜんぶ</span></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>どうやって?</legend>
+      <div class="choices">
+        <label><input type="radio" name="format" value="write"><span>かく</span></label>
+        <label><input type="radio" name="format" value="read"><span>よむ</span></label>
+        <label><input type="radio" name="format" value="mixed"><span>りょうほう</span></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>いくつ?</legend>
+      <div class="choices">
+        <label><input type="radio" name="count" value="5"><span>5もん</span></label>
+        <label><input type="radio" name="count" value="10"><span>10もん</span></label>
+        <label><input type="radio" name="count" value="20"><span>20もん</span></label>
+      </div>
+      <p id="pool-note" class="note" hidden></p>
+    </fieldset>
+  </form>
+
+  <div id="install-area" hidden>
+    <button type="button" class="btn" data-act="install">ホーム画面に追加</button>
+  </div>
+  <p class="foot">
+    <button type="button" class="link" data-act="about">おとなのひとへ</button>
+    <span class="version"></span>
+  </p>
+
+  <div class="actions">
+    <button type="button" class="btn primary big" data-act="start">はじめる</button>
+    <button type="button" class="btn" id="review-button" data-act="review"></button>
+  </div>
+</main>
+
+<!-- 問題 -->
+<main id="quiz" class="screen" hidden>
+  <header class="bar">
+    <button type="button" class="link" data-act="quit">やめる</button>
+    <span class="review-label" hidden>ふくしゅう</span>
+  </header>
+  <h2 class="guide" id="quiz-guide" tabindex="-1"></h2>
+  <ol id="quiz-list" class="questions"></ol>
+  <div class="actions flow">
+    <button type="button" class="btn primary big" data-act="show-answers">こたえあわせ</button>
+  </div>
+</main>
+
+<!-- 答え合わせ -->
+<main id="answer" class="screen" hidden>
+  <header class="bar">
+    <span class="bar-title">こたえあわせ</span>
+    <span class="review-label" hidden>ふくしゅう</span>
+  </header>
+  <h2 class="guide" tabindex="-1">まちがえたら ×を おしてね</h2>
+  <ol id="answer-list" class="questions"></ol>
+  <div class="actions flow grid">
+    <button type="button" class="btn wide" id="retry-wrong" data-act="retry-wrong" hidden>まちがえた もんだいだけ もういちど</button>
+    <button type="button" class="btn primary wide" data-act="next">つぎの もんだい</button>
+    <button type="button" class="btn" data-act="again">おなじ もんだい</button>
+    <button type="button" class="btn" data-act="home">おわる</button>
+  </div>
+</main>
+
+<!-- おとなのひとへ -->
+<main id="about" class="screen" hidden>
+  <header class="bar">
+    <button type="button" class="link" data-act="back-home">もどる</button>
+  </header>
+  <h2 class="page-title" tabindex="-1">おとなのひとへ</h2>
+  <p>スマホの問題を見て、答えを紙に書くアプリです。書き終わったら「こたえあわせ」を押し、画面の手本と見くらべて丸つけをします。</p>
+
+  <section>
+    <h3>使いかた</h3>
+    <ol class="steps">
+      <li><span>範囲・問題の形・問題数を選ぶ(次からは同じ設定で始まる)</span></li>
+      <li><span>スピーカーのボタンで音を聞く。何回押してもよい</span></li>
+      <li><span>「かく」は紙に書く。「よむ」は声に出して読む</span></li>
+      <li><span>手本と見くらべ、間違えた問題の「×」を押す</span></li>
+    </ol>
+    <p class="note">音が小さいときは、端末の音量を上げてください。</p>
+  </section>
+
+  <section>
+    <h3>復習リスト</h3>
+    <p class="note">間違えた問題が入ります。2回つづけて正解すると外れます。</p>
+    <div id="mistake-list"></div>
+    <button type="button" class="btn" id="clear-button" data-act="clear">リストを空にする</button>
+  </section>
+
+  <section>
+    <h3>バージョン</h3>
+    <p><span class="version"></span>(<span id="updated">2026年12月26日</span>更新)</p>
+    <button type="button" class="btn" data-act="check-update">最新版に更新する</button>
+    <p id="update-status" class="note" role="status"></p>
+  </section>
+
+  <section id="install-guide">
+    <h3>ホーム画面に追加する方法</h3>
+    <h4>iPhone(Safari)</h4>
+    <ol class="steps">
+      <li>
+        <svg class="step-icon" viewBox="0 0 48 48" aria-hidden="true"><path d="M17 19h-5v22h24V19h-5M24 29V6m-7 7 7-7 7 7"/></svg>
+        <span>画面の下か上にある共有ボタンを押す。見えないときは「…」の中にある</span>
+      </li>
+      <li>
+        <svg class="step-icon" viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="8" width="32" height="32" rx="7"/><path d="M24 16v16m-8-8h16"/></svg>
+        <span>メニューを上に動かして「ホーム画面に追加」を押す</span>
+      </li>
+      <li>
+        <svg class="step-icon" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="17"/><path d="m16 25 6 6 11-13"/></svg>
+        <span>右上の「追加」を押す</span>
+      </li>
+    </ol>
+    <h4>Android(Chrome)</h4>
+    <ol class="steps">
+      <li>
+        <svg class="step-icon dots" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="11" r="3"/><circle cx="24" cy="24" r="3"/><circle cx="24" cy="37" r="3"/></svg>
+        <span>右上のメニューを押す</span>
+      </li>
+      <li>
+        <svg class="step-icon" viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="8" width="32" height="32" rx="7"/><path d="M24 16v16m-8-8h16"/></svg>
+        <span>「ホーム画面に追加」を押し、「インストール」を選ぶ</span>
+      </li>
+    </ol>
+  </section>
+
+  <section>
+    <h3>記録について</h3>
+    <p>復習リストと設定は、この端末の中だけに保存します。外には送りません。ほかの端末とは共有されません。</p>
+    <p>iPhone では、Safari とホーム画面のアイコンで保存場所が別になります。Safari は、長く開いていないと記録を消すことがあります。記録を残すため、ホーム画面に追加したアイコンから使ってください。</p>
+  </section>
+
+  <section>
+    <h3>ローマ字について</h3>
+    <p>つづりは、国の「ローマ字のつづり方」(令和7年12月22日 内閣告示第4号)に合わせています。し=shi、ち=chi、つ=tsu、ふ=fu、じ=ji です。</p>
+    <p>「を」「ぢ」「づ」は「お」「じ」「ず」と同じつづりになるため、出題しません。「きゃ」などの小さい字の音も、今は出題しません。</p>
+  </section>
+
+  <section>
+    <h3>音声と文字</h3>
+    <p>音声:VOICEVOX:冥鳴ひまり</p>
+    <p>文字:Klee One(SIL Open Font License)</p>
+  </section>
+</main>
+
+<p id="sound-error" class="toast" role="alert" hidden>おとが でません。でんぱの ある ところで、もういちど ひらいてね</p>
+
+<dialog id="dialog" aria-labelledby="dialog-text">
+  <p id="dialog-text"></p>
+  <div class="dialog-buttons">
+    <button type="button" class="btn" id="dialog-no">いいえ</button>
+    <button type="button" class="btn primary" id="dialog-yes">はい</button>
+  </div>
+</dialog>
+</body>
+</html>
