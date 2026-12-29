@@ -1,6 +1,6 @@
 {
   "name": "moji-app",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "幼児向けの文字の出題アプリ(PWA)",
   "private": true,
   "type": "module",

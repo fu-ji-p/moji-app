@@ -35,8 +35,6 @@ function loadSettings() {
 }
 // ABC には段階がないので、いつも全部から出す
 const stepOf = (s) => (SETS[s.set].steps.length ? s.step : "all");
-// 計算は答えを紙に書く形だけ
-const formatOf = (s) => (SETS[s.set].writeOnly ? "write" : s.format);
 
 function el(tag, className, ...children) {
   const e = document.createElement(tag);
@@ -117,8 +115,7 @@ function renderHome() {
   for (const k of ["set", "step", "format", "count"]) {
     $(`#settings [name="${k}"][value="${settings[k]}"]`).checked = true;
   }
-  const { steps, writeOnly } = SETS[settings.set];
-  $("#format-area").hidden = !!writeOnly;
+  const { steps } = SETS[settings.set];
   $("#step-area").hidden = !steps.length;
   steps.forEach((name, i) => { $(`#step-${i + 1}`).textContent = name; });
   const n = poolOf(QUESTIONS, settings.set, stepOf(settings)).length;
@@ -149,7 +146,7 @@ function startSession(items, review) {
   show("quiz");
 }
 function startNew() {
-  const quiz = createQuiz({ ...settings, step: stepOf(settings), format: formatOf(settings) }, QUESTIONS, load("seen", {}) || {});
+  const quiz = createQuiz({ ...settings, step: stepOf(settings) }, QUESTIONS, load("seen", {}) || {});
   save("seen", quiz.seen);
   startSession(quiz.items, false);
 }
@@ -179,27 +176,18 @@ function picture(q) {
   e.setAttribute("aria-hidden", "true");
   return e;
 }
-// 「5まで」の計算は、りんごを数えて考えられるようにする。引き算は、へる分に線を引く
-function apples({ kind, terms: [x, y] }) {
-  const group = (n, gone = 0) => el("span", "", ...Array.from({ length: n }, (_, i) => el("i", i >= n - gone ? "gone" : "", "🍎")));
-  const e = el("div", "apples", ...(kind === "add" ? [group(x), group(y)] : [group(x, y)]));
-  e.setAttribute("aria-hidden", "true");
-  return e;
-}
-const fullText = (q) => (q.set === "keisan" ? q.prompt.replace("□", q.answer) : q.set === "hiragana" ? q.word : q.prompt);
 const isLatin = (q) => q.set === "abc" || q.set === "romaji";
 
 // 「ひらがなの1字」は □ の入ったことば、小さい字のことばは字数分のます、ほかは読みを見せる
 function writePrompt(q) {
   if (q.set === "hiragana" && !q.prompt) return el("span", "boxes", ...[...q.answer].map(() => el("i")));
   const parts = q.prompt.split(/(□)/).filter(Boolean).map((t) => (t === "□" ? el("i", "blank") : t));
-  return el("span", q.set === "keisan" ? "sentence calc" : "sentence", ...parts);
+  return el("span", "sentence", ...parts);
 }
 function renderQuestion({ question: q, mode }, i) {
   const body = mode === "read"
     ? el("div", "prompt", el("span", "letters", q.answer))
-    : el("div", "prompt", soundButton(q.audio, `${i + 1}ばんの おと`), ...(q.emoji ? [picture(q)] : []), writePrompt(q),
-      ...(q.set === "keisan" && q.step === 1 ? [apples(q)] : []));
+    : el("div", "prompt", soundButton(q.audio, `${i + 1}ばんの おと`), ...(q.emoji ? [picture(q)] : []), writePrompt(q));
   return el("li", "", numberCell(i, mode), body);
 }
 
@@ -220,7 +208,7 @@ function renderAnswer({ question: q, mode }, i) {
   model.setAttribute("aria-label", q.answer);
   const hint = el("div", "hint", soundButton(q.audio, `${i + 1}ばんの おと`),
     ...(q.emoji ? [picture(q)] : []),
-    el("span", "word", fullText(q)));
+    el("span", "word", q.set === "hiragana" ? q.word : q.prompt));
 
   const button = el("button", "wrong-btn", el("span", "mark", "×"), "まちがえた");
   button.type = "button";
@@ -261,7 +249,7 @@ function renderMistakes() {
   }
   const row = (tag, cells) => el("tr", "", ...cells.map((c) => el(tag, "", c)));
   const body = list.map(({ question: q, mode, wrong }) => {
-    const tr = row("td", [q.set === "keisan" ? fullText(q) : q.answer, SETS[q.set].name, MODE_NAME[mode], `${wrong}回`]);
+    const tr = row("td", [q.answer, SETS[q.set].name, MODE_NAME[mode], `${wrong}回`]);
     tr.children[0].className = "k";
     return tr;
   });

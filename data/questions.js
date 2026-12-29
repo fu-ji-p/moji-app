@@ -3,8 +3,6 @@
 //   answer … 紙に書く答え(「よむ」では、これを見せる)
 //   prompt … 「かく」で見せる文字。ひらがなは、答えの字が □ になったことば
 //   audio  … audio/ の中のファイル名(.mp3 をのぞいたもの)
-//   kind   … けいさんだけ。"add"(足し算)か "sub"(引き算)。1回の出題に両方を混ぜるために使う
-//   terms  … けいさんだけ。式の2つの数
 // 一度公開した id は変えない、使いまわさない(復習の記録に使うため)
 
 // 1字ずつの表。[ひらがな, id用のローマ字, 出題するローマ字(出さない字は ""), ことば, 絵]
@@ -49,17 +47,6 @@ const KATAKANA_WORDS = [
 const ABC = ["えー", "びー", "しー", "でぃー", "いー", "えふ", "じー", "えいち", "あい", "じぇー", "けー", "える", "えむ",
   "えぬ", "おー", "ぴー", "きゅー", "あーる", "えす", "てぃー", "ゆー", "ぶい", "だぶりゅー", "えっくす", "わい", "ぜっと"];
 
-// 足し算と、その逆の引き算を組にして作る。0 の出てくる式は出さない。
-// 記号は全角。半角の「-」は、このフォントでは短くて見づらい
-// 1: 答えや引かれる数が5まで  2: 10まで  3: くり上がり・くり下がり(1けたどうしの足し算と、その逆)
-const SUMS = [];
-for (let a = 1; a <= 9; a++) for (let b = 1; b <= 9; b++) SUMS.push([a + b <= 5 ? 1 : a + b <= 10 ? 2 : 3, a, b]);
-const calc = (kind, step, x, y) => {
-  const add = kind === "add";
-  const id = `ke-${x}${add ? "p" : "m"}${y}`;
-  return { id, set: "keisan", step, key: id, kind, terms: [x, y], answer: String(add ? x + y : x - y), prompt: `${x}${add ? "＋" : "－"}${y}＝□`, audio: id };
-};
-
 export const toKata = (s) => s.replace(/[ぁ-ゖ]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 96));
 export const toHira = (s) => s.replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 96));
 
@@ -81,8 +68,6 @@ export const QUESTIONS = [
   // 「を」「ぢ」「づ」は「お」「じ」「ず」と同じつづりになり、読みの答えが1つに決まらないので出さない
   ...letters.filter(([, , , romaji]) => romaji).map(([step, kana, id, romaji]) => (
     { id: `ro-${id}`, set: "romaji", step: step === 2 ? 3 : "あいうえお".includes(kana) ? 1 : 2, key: kana, answer: romaji, prompt: kana, audio: `s-${id}` })),
-  ...SUMS.map(([step, a, b]) => calc("add", step, a, b)),
-  ...SUMS.map(([step, a, b]) => calc("sub", step, a + b, b)),
 ];
 
 // 範囲の名前と、しぼりこみ
@@ -91,5 +76,4 @@ export const SETS = {
   katakana: { name: "カタカナ", steps: ["ア〜ン", "ガ・パ など", "ちいさい じ・ー"] },
   abc: { name: "ABC", steps: [] },
   romaji: { name: "ローマじ", steps: ["a i u e o", "ka〜n", "ga・pa など"] },
-  keisan: { name: "たしざん・ひきざん", steps: ["5まで", "10まで", "10より おおきい"], writeOnly: true },
 };
