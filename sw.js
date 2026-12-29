@@ -1,4 +1,4 @@
-// version: 1.0.0
+// version: 1.1.0
 importScripts("version.js", "audio/list.js"); // list.js が AUDIO_FILES を用意する
 
 const PREFIX = "moji-app-v";

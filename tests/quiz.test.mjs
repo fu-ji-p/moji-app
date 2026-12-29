@@ -8,7 +8,7 @@ const quiz = (s, seen) => createQuiz({ ...base, ...s }, QUESTIONS, seen);
 const RANGES = Object.entries(SETS).flatMap(([set, { steps }]) => ["all", ...steps.map((_, i) => String(i + 1))].map((step) => ({ set, step })));
 
 test("全範囲・全問題数で、指定した数(足りなければある分)が返り、同じ字が重ならない", () => {
-  assert.equal(RANGES.length, 13);
+  assert.equal(RANGES.length, 17);
   for (const r of RANGES) {
     const pool = poolOf(QUESTIONS, r.set, r.step);
     for (const count of [5, 10, 20]) {
@@ -46,6 +46,18 @@ test("未出題を優先し、出し切ると一巡しなおす", () => {
   for (const q of pool) if (!first.includes(q)) assert.ok(c.picked.includes(q));
   assert.equal(c.seen.length, 3);
   assert.deepEqual(pickFrom(pool.slice(0, 5), 5).seen, []);
+});
+
+test("足し算と引き算は、どの段階・問題数でも、毎回ほぼ半分ずつ出る", () => {
+  for (const step of ["1", "2", "3", "all"]) for (const count of [5, 10, 20]) {
+    let seen = {};
+    for (let i = 0; i < 50; i++) {
+      const { items, seen: next } = quiz({ set: "keisan", step, count }, seen);
+      seen = next;
+      const add = items.filter((x) => x.question.kind === "add").length;
+      assert.ok(Math.abs(add - (count - add)) <= 2, `段階${step} ${count}問のうち足し算 ${add}`);
+    }
+  }
 });
 
 test("形の設定どおりに出る。「りょうほう」は半分ずつ", () => {

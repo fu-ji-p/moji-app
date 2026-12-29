@@ -1,4 +1,5 @@
 // 音声を作る: npm run audio [-- エンジンのURL]
+// 足りない音声だけを作る。全部作りなおすときは -- --all をつける。
 // 先に VOICEVOX エンジンを起動しておく。ffmpeg も使う。
 // 読みが問題データとちがうときは、書き出さずに止まる。
 import { execFileSync } from "node:child_process";
@@ -10,7 +11,8 @@ import { SPEAK } from "./voice-words.mjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = path.join(ROOT, "audio");
-const ENGINE = process.argv[2] || "http://127.0.0.1:50021";
+const ALL = process.argv.includes("--all");
+const ENGINE = process.argv.slice(2).find((a) => a.startsWith("http")) || "http://127.0.0.1:50021";
 const SPEAKER = "冥鳴ひまり";
 
 const api = async (method, url, body) => {
@@ -52,7 +54,16 @@ async function letter(kana) {
   for (const m of p[0].moras) m.vowel_length = Math.max(m.vowel_length * 1.5, 0.24);
   return p;
 }
+// 式の数の読み
+const ONES = ["", "いち", "に", "さん", "よん", "ご", "ろく", "なな", "はち", "きゅう"];
+const numberName = (n) => (n >= 10 ? "じゅう" : "") + ONES[n % 10];
+
 async function makePhrases(q) {
+  if (q.set === "keisan") {
+    const [x, y] = q.terms.map(numberName);
+    // 助詞の「は」は「わ」と読む
+    return phrasesFor(`${q.terms[0]}${q.kind === "add" ? "足す" : "引く"}${q.terms[1]}は`, `${x}${q.kind === "add" ? "たす" : "ひく"}${y}わ`);
+  }
   if (q.audio.startsWith("hi-")) {
     const word = await phrasesFor(`${SPEAK[q.word] || q.word}の`, `${q.word}の`);
     word.at(-1).pause_mora = PAUSE(0.35);
@@ -75,12 +86,13 @@ for (const q of QUESTIONS) if (!jobs.has(q.audio)) jobs.set(q.audio, q);
 const errors = [];
 const plans = [];
 for (const [name, q] of jobs) {
+  if (!ALL && fs.existsSync(path.join(OUT, `${name}.mp3`))) continue;
   try { plans.push([name, await makePhrases(q)]); } catch (e) { errors.push(`${name}: ${e.message}`); }
 }
 if (errors.length) { console.error(errors.join("\n")); process.exit(1); }
 
 fs.mkdirSync(OUT, { recursive: true });
-for (const f of fs.readdirSync(OUT)) if (f.endsWith(".mp3")) fs.unlinkSync(path.join(OUT, f));
+for (const f of fs.readdirSync(OUT)) if (f.endsWith(".mp3") && (ALL || !jobs.has(f.slice(0, -4)))) fs.unlinkSync(path.join(OUT, f));
 let bytes = 0;
 for (const [name, accent_phrases] of plans) {
   const query = { accent_phrases, speedScale: 0.88, pitchScale: 0, intonationScale: 1.1, volumeScale: 1, prePhonemeLength: 0.1, postPhonemeLength: 0.15,
@@ -93,4 +105,4 @@ for (const [name, accent_phrases] of plans) {
 }
 const names = [...jobs.keys()].sort();
 fs.writeFileSync(path.join(OUT, "list.js"), `// 音声ファイルの一らん。npm run audio が書き出す\nself.AUDIO_FILES = ${JSON.stringify(names.map((n) => `audio/${n}.mp3`), null, 1)};\n`);
-console.log(`${names.length}個、${Math.round(bytes / 1024)}KB`);
+console.log(`全部で${names.length}個。今回作ったのは${plans.length}個、${Math.round(bytes / 1024)}KB`);

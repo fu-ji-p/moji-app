@@ -13,6 +13,15 @@ export function shuffle(list, rng = Math.random) {
 export const poolOf = (questions, set, step = "all") =>
   questions.filter((q) => q.set === set && (step === "all" || q.step === Number(step)));
 
+// 足し算と引き算のように kind のある問題は、残りの多いほうから順に取って、かたよらないように並べる
+function balance(list) {
+  const groups = new Map();
+  for (const q of list) groups.set(q.kind, [...(groups.get(q.kind) || []), q]);
+  if (groups.size < 2) return list;
+  const rest = [...groups.values()];
+  return list.map(() => rest.reduce((a, b) => (b.length > a.length ? b : a)).shift());
+}
+
 // n 問選ぶ。まだ出していない問題(seen にないもの)を優先し、1回の出題で同じ字を重ねない。
 // 範囲の問題が n より少ないときは、ある分だけ返す。
 // 戻り値の seen が次回に使う記録。出し切ったら新しい一巡として数えなおす。
@@ -21,7 +30,7 @@ export function pickFrom(pool, n, seen = [], rng = Math.random) {
   const mixed = shuffle(pool, rng);
   const used = new Set();
   const picked = [];
-  for (const q of [...mixed.filter((x) => !seenSet.has(x.id)), ...mixed.filter((x) => seenSet.has(x.id))]) {
+  for (const q of [...balance(mixed.filter((x) => !seenSet.has(x.id))), ...balance(mixed.filter((x) => seenSet.has(x.id)))]) {
     if (picked.length >= n) break;
     if (used.has(q.key)) continue;
     used.add(q.key);

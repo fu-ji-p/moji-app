@@ -42,6 +42,17 @@ for (const q of QUESTIONS) {
   }
   if (q.set === "abc" && !/^([A-Z]) ([a-z])$/.test(q.answer)) err(q.id, `大文字と小文字の組ではない: ${q.answer}`);
   if (q.set === "romaji" && ROMAJI[q.key] !== q.answer) err(q.id, `つづりがちがう: ${q.key} → ${q.answer}`);
+  if (q.set === "keisan") {
+    const m = q.prompt.match(/^(\d+)([＋－])(\d+)＝□$/);
+    const [x, y] = m ? [Number(m[1]), Number(m[3])] : [];
+    const big = m && m[2] === "＋" ? x + y : x;
+    if (!m || (m[2] === "＋") !== (q.kind === "add") || String(q.terms) !== `${x},${y}`) err(q.id, `式がおかしい: ${q.prompt}`);
+    else {
+      if (Number(q.answer) !== (m[2] === "＋" ? x + y : x - y) || Number(q.answer) < 1) err(q.id, `答えがちがう: ${q.prompt} ${q.answer}`);
+      if (q.step !== (big <= 5 ? 1 : big <= 10 ? 2 : 3)) err(q.id, `段階がちがう: ${q.prompt}`);
+      if (q.step === 3 && !(q.kind === "add" ? x < 10 && y < 10 : x % 10 < y && y < 10)) err(q.id, `くり上がりもくり下がりもない: ${q.prompt}`);
+    }
+  }
   if (q.word && [...q.answer].length > 8) err(q.id, "答えが8字をこえている");
 }
 const keys = (set, step) => QUESTIONS.filter((q) => q.set === set && (!step || q.step === step)).map((q) => q.key).sort().join("");
@@ -52,6 +63,10 @@ for (const set of ["hiragana", "katakana"]) {
 }
 if (keys("abc") !== "abcdefghijklmnopqrstuvwxyz") err("abc", "26字がそろっていない");
 if (keys("romaji") !== sorted(Object.keys(ROMAJI).join(""))) err("romaji", "68字がそろっていない");
+for (const step of [1, 2, 3]) for (const kind of ["add", "sub"]) {
+  const n = QUESTIONS.filter((q) => q.set === "keisan" && q.step === step && q.kind === kind).length;
+  if (n !== [10, 35, 36][step - 1]) err("keisan", `段階${step}の ${kind} の数がちがう: ${n}`);
+}
 for (const set of ["hiragana", "katakana"]) {
   const words = QUESTIONS.filter((q) => q.set === set && q.step === 3).map((q) => toHira(q.answer)).join("");
   for (const c of "ゃゅょっ") if (!words.includes(c)) err(set, `小さい「${c}」の問題がない`);

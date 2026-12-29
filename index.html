@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>もじであそぼう</title>
-<meta name="description" content="ひらがな・カタカナ・ABC・ローマ字を、紙に書いて練習する幼児向けのアプリ">
+<meta name="description" content="ひらがな・カタカナ・ABC・ローマ字・足し算と引き算を、紙に書いて練習する幼児向けのアプリ">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; media-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest">
@@ -39,6 +39,7 @@
         <label><input type="radio" name="set" value="katakana"><span>カタカナ</span></label>
         <label><input type="radio" name="set" value="abc"><span>ABC</span></label>
         <label><input type="radio" name="set" value="romaji"><span>ローマじ</span></label>
+        <label class="wide"><input type="radio" name="set" value="keisan"><span>たしざん・ひきざん</span></label>
       </div>
       <div id="step-area" class="choices two sub">
         <label><input type="radio" name="step" value="1"><span id="step-1"></span></label>
@@ -47,7 +48,7 @@
         <label><input type="radio" name="step" value="all"><span>ぜんぶ</span></label>
       </div>
     </fieldset>
-    <fieldset>
+    <fieldset id="format-area">
       <legend>どうやって?</legend>
       <div class="choices">
         <label><input type="radio" name="format" value="write"><span>かく</span></label>
@@ -137,7 +138,7 @@
 
   <section>
     <h3>バージョン</h3>
-    <p><span class="version"></span>(<span id="updated">2026年12月26日</span>更新)</p>
+    <p><span class="version"></span>(<span id="updated">2026年12月29日</span>更新)</p>
     <button type="button" class="btn" data-act="check-update">最新版に更新する</button>
     <p id="update-status" class="note" role="status"></p>
   </section>
@@ -182,6 +183,12 @@
     <h3>ローマ字について</h3>
     <p>つづりは、国の「ローマ字のつづり方」(令和7年12月22日 内閣告示第4号)に合わせています。し=shi、ち=chi、つ=tsu、ふ=fu、じ=ji です。</p>
     <p>「を」「ぢ」「づ」は「お」「じ」「ず」と同じつづりになるため、出題しません。「きゃ」などの小さい字の音も、今は出題しません。</p>
+  </section>
+
+  <section>
+    <h3>足し算と引き算について</h3>
+    <p>毎回、足し算と引き算を混ぜて出します。0 の出てくる式は出しません。</p>
+    <p>「5まで」にはりんごの絵がつきます。引き算では、減る分のりんごに線を引いています。「10より おおきい」は、くり上がりの足し算とくり下がりの引き算です。</p>
   </section>
 
   <section>
